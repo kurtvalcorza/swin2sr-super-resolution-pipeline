@@ -334,6 +334,19 @@ def _check_artifact_manifest(manifest: Mapping[str, Any], artifact_dir: Path, ba
         raise ValueError("artifact adapter.trainable_stages must be an int in 0..ENCODER_STAGES")
 
 
+def load_image_processor(location: str | Path, **kwargs: Any) -> Any:
+    """Load the snapshot's image processor on the PIL backend, the only one transformers 4.x has.
+
+    On 5.x ``Swin2SRImageProcessor`` is the torchvision backend wherever torchvision is installed, as in this
+    package's pinned environment. The torchvision rescale rounds differently, which moves a few output bytes by one
+    level, so the PIL class is named and the output stays bit-equal to 4.57.6 on CPU.
+    """
+    import transformers
+
+    name = "Swin2SRImageProcessor" if transformers.__version__.startswith("4.") else "Swin2SRImageProcessorPil"
+    return getattr(transformers, name).from_pretrained(str(location), **kwargs)
+
+
 @dataclass
 class Swin2SRPipeline:
     """2x single-image super-resolution over the pinned Swin2SR classical-SR checkpoint."""
@@ -372,11 +385,9 @@ class Swin2SRPipeline:
             )
         # Refuse invalid snapshots before importing model libraries.
         import torch
-        from transformers import Swin2SRForImageSuperResolution, Swin2SRImageProcessor
+        from transformers import Swin2SRForImageSuperResolution
         resolved_device = device or ("cuda:0" if torch.cuda.is_available() else "cpu")
-        processor = Swin2SRImageProcessor.from_pretrained(
-            source, revision=MODEL_REVISION, trust_remote_code=False, **kwargs
-        )
+        processor = load_image_processor(source, revision=MODEL_REVISION, trust_remote_code=False, **kwargs)
         model = Swin2SRForImageSuperResolution.from_pretrained(
             source, revision=MODEL_REVISION, trust_remote_code=False, **kwargs
         )
