@@ -39,7 +39,8 @@ TEMPLATE = {
     # The fleet's uv isolated-environment mechanism (bioclip2-biodiversity-pipeline): managed CPython, a size- and
     # SHA-256-verified uv wheel, and a lock compiled from the pyproject pins with
     # `uv pip compile pyproject.toml --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes
-    # --only-binary :all: -o tutorials/requirements-colab.lock.txt`.
+    # --only-binary :all: -o tutorials/requirements-colab.lock.txt`. The header of the lock names its -c constraints:
+    # this repository's previous lock versions, without transformers, huggingface-hub and tokenizers.
     "managed_python": "3.12.12",
     "uv": {
         "version": "0.12.15",
